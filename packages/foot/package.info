@@ -1,5 +1,0 @@
-name=foot
-version=1-1
-arch=noarch
-depend=mango-desktop
-description=Install foot from the Lunarix Mango desktop bundle
