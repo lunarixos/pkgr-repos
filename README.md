@@ -26,3 +26,17 @@ The desktop recipe is packages/desktop/pack.py. It accepts the pkgr executable, 
 The glibc package provides the private runtime used by the desktop launchers. Its loader lives under /usr/lib/lunarix/runtime. The package set targets glibc on x86-64.
 
 For a release, stage current packages, generate index.tsv with pkgr index, sign it using the private repository key and verify against keys/repo.pem. Retain previous archive filenames for in-progress downloads. Upload the archives, index and signature together as a draft, check the assets, then publish.
+
+## Nouveau on the RTX 3060 Ti (GA104)
+
+With the Lunarix Mango desktop installed and networking connected, run:
+
+```sh
+pkgr install nouveau
+sudo /usr/sbin/lunarix-boot-update
+sudo reboot
+```
+
+The package pulls in the kernel, boot-time module loading and BusyBox dependency resolver. The boot update installs the kernel on the configured EFI partition and keeps the previous kernel entry. After reboot, check `uname -r`, `lsmod`, and `dmesg | grep -i nouveau`. Start `mango -s foot` from your ordinary login on a local TTY. If you have never enabled desktop access, run `sudo /usr/sbin/lunarix-desktop-start "$USER"` and log in again first.
+
+This add-on targets GA104 and the Lunarix Mesa 26.3.1 desktop layout. It includes NVIDIA GSP 570.144 firmware, Mesa NVK and the Nouveau and Zink DRI entry points. The kernel module loads from /etc/modules-load.d/nouveau.conf. The package works with the original combined Mango bundle and the separate desktop packages. It assumes an existing desktop installation. Physical GPU initialization still needs hardware testing.
