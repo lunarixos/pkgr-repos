@@ -14,8 +14,12 @@ prepare seatd and the runtime directory for your login.
   `dbus-run-session`. Start the audio services in your user session when
   you want audio. To grant a regular user access to ALSA hardware, create
   the `audio` group if necessary, add the user to it, then log in again and
-  let udev reapply the sound device rules. Bluetooth audio components are
-  outside this package.
+  let udev reapply the sound device rules. If the drivers are still unloaded,
+  follow [the kernel audio setup](https://github.com/lunarixos/linux-lunarix#optional-audio).
+  With the desktop runtime directory in place, run `dbus-run-session -- sh`
+  if you need a session bus. Start `pipewire`, `wireplumber` and
+  `pipewire-pulse` in that session, then use `wpctl status` to check the devices.
+  Bluetooth audio components are outside this package.
 - `firefox` supplies Mozilla’s unmodified Firefox build and a desktop launcher.
   The Vulkan and graphics libraries are delivered through the normal
   package dependencies. Firefox uses its upstream sandbox settings. Reboot after upgrading
@@ -44,3 +48,6 @@ builder also collects the license files available from those packages.
 
 Firefox source is available in [Mozilla’s 162.0 source directory](https://archive.mozilla.org/pub/firefox/releases/162.0/source/).
 The [Arch package sources](https://gitlab.archlinux.org/archlinux/packaging/packages) contain the recipes and downstream patches for the Arch imports.
+
+The PipeWire build copies the two ALSA udev rules from Arch's systemd
+262.2-1 package and checks their digests before packaging.

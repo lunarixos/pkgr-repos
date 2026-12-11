@@ -261,6 +261,16 @@ def build(name, pkg, packages, dwl_source, work, catalog):
             pkg.licenses(component)
         for directory in ("alsa", "alsa-card-profile"):
             pkg.put(Path("/usr/share") / directory, f"usr/share/{directory}")
+        # The minimal udev package leaves sound rules to the optional audio package.
+        for name, checksum in (
+            ("60-persistent-alsa.rules", "09b1687035afc5c5a5f839d637b72ed9ae901000915b8b5e93586ecfc35e0d00"),
+            ("78-sound-card.rules", "ec291608292fe2de555e8a1e5ce574acf315fe65268c469872614073d5e36cae"),
+        ):
+            relative = f"usr/lib/udev/rules.d/{name}"
+            source = Path("/") / relative
+            if sha256(source) != checksum:
+                raise ValueError(f"Arch systemd 262.2-1 sound rule checksum mismatch: {source}")
+            pkg.put(source, relative)
         rule = pkg.stage / "usr/lib/udev/rules.d/91-lunarix-audio.rules"
         rule.parent.mkdir(parents=True, exist_ok=True)
         rule.write_text('SUBSYSTEM=="sound", GROUP="audio", MODE="0660"\n')
@@ -321,7 +331,7 @@ def main():
         "nano": ("9.3-1", "GNU Nano terminal editor"),
         "wl-clipboard": ("2.3.0-1", "Wayland clipboard tools"),
         "dwl": ("0.9-1", "Dynamic tiling Wayland compositor"),
-        "pipewire": ("1.6.12-1", "PipeWire audio and video services with WirePlumber"),
+        "pipewire": ("1.6.12-2", "PipeWire audio and video services with WirePlumber"),
         "dbus-session": ("1.16.4-1", "D-Bus tools for on-demand user sessions"),
         "firefox": ("162.0-1", "Firefox web browser"),
     }
