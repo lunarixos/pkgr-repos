@@ -1,0 +1,12 @@
+766544be8a3be3f4063ff17db1b7156607010bb59665679d52fee27cc628d1f4 fuzzel fuzzel-1.15.0-3-x86_64.pkg.tar.zst
+462cf37da1cac2b45f66d89ea8ef39ae01d81895d4e707645786e61209fcee0a nano nano-9.3-1-x86_64.pkg.tar.zst
+3ba82e724f496eeafe16a6e6f2a54f0bbf5e64f28bf8555a0d3ce4efa8c17693 wl-clipboard wl-clipboard-1:2.3.0-1-x86_64.pkg.tar.zst
+46f2f6a21b2ca36d730b8dcd4a1ae7f3a1bc53d82443eb7d96f1833164f845c9 pipewire pipewire-1:1.6.12-1-x86_64.pkg.tar.zst
+5369c9a0421dcb4914efbafd786b02647907ae1a135eb7e0ebc4c2d6d41eb334 libpipewire libpipewire-1:1.6.12-1-x86_64.pkg.tar.zst
+63483ed260d32539795f7d7fd0f5d83427c2ac48e7f01d3fc9751d8e5d35b1f7 pipewire-audio pipewire-audio-1:1.6.12-1-x86_64.pkg.tar.zst
+333cf83f93760ea256b0a97d9a306c02786a2071816c0dabe6653f2efee98abd pipewire-pulse pipewire-pulse-1:1.6.12-1-x86_64.pkg.tar.zst
+100c2217321917b33197189f8023475f6b0d071c34c9c3e144db120b8fc90533 wireplumber wireplumber-0.5.19-1-x86_64.pkg.tar.zst
+557015dc04bc90f1888cf758581d6b5b2b3f7a8e26e50cae94782492d8c01da8 libwireplumber libwireplumber-0.5.19-1-x86_64.pkg.tar.zst
+8b1da3fbf29cc45908d8de771bd22a5813b298a9049462df5b8952f23c3ffb8f wlroots0.20 wlroots0.20-0.20.2-1-x86_64.pkg.tar.zst
+534f9dea3cd1f569a3ea5fe1cd7eaa0fef69277bf6acf70c32aefa485023b163 resvg resvg-0.50.0-1-x86_64.pkg.tar.zst
+04917312c828d336d78269cb1ccefa508a2dc4bca6de611c3988734b752337d4 dbus dbus-1.16.4-1-x86_64.pkg.tar.zst
