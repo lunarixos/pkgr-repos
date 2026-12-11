@@ -31,12 +31,12 @@ packages = {
     'seatd': (versions['seatd'], 'Seat management daemon'),
     'foot': ('1.28.0-2', 'Wayland terminal'),
     # The old placeholder was version 1-1. Keep a higher package revision.
-    'mangowm': ('2-1', 'MangoWC 0.18.6 compositor and session tools'),
-    'mango-desktop': ('0.18.6-3', 'MangoWC session with Foot'),
+    'mangowm': ('2-2', 'MangoWC 0.18.6 compositor and session tools'),
+    'mango-desktop': ('0.18.6-4', 'MangoWC session with Foot'),
 }
 depends = defaultdict(set)
-depends['mango-desktop'].update(['mangowm>=2-1', 'foot>=1.28.0-2'])
-depends['mangowm'].update(['seatd', 'udev', 'mesa', 'fonts'])
+depends['mango-desktop'].update(['mangowm>=2-2', 'foot>=1.28.0-2'])
+depends['mangowm'].update(['seatd', 'udev', 'mesa', 'fonts', 'lunarix-base>=0.5.0-12', 'pkgr>=0.6.5'])
 depends['foot'].add('fonts')
 config = {'foot': 'etc/xdg/foot/foot.ini', 'mangowm': 'etc/mango/config.conf'}
 owners = {}
@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as temp:
         launcher.chmod(0o755)
     doc = work / 'mango-desktop/usr/share/doc/mango-desktop/session'
     doc.parent.mkdir(parents=True)
-    doc.write_text('Run sudo /usr/sbin/lunarix-desktop-start "$USER", log in again, then run mango -s foot.\n')
+    doc.write_text('From your regular login on the graphical console, run mango -s foot.\n')
     for name, (version, description) in packages.items():
         fields = [f'name={name}', f'version={version}', 'arch=x86_64', f'description={description}']
         fields.extend('depend=' + dep for dep in sorted(depends[name]))

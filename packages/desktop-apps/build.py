@@ -214,13 +214,14 @@ def build(name, pkg, packages, dwl_source, work, catalog):
     if name == "dwl":
         tree = build_dwl(dwl_source, packages, work, catalog)
         pkg.program("dwl", tree / "dwl", [
+            'export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}',
             'export LIBSEAT_BACKEND=${LIBSEAT_BACKEND:-seatd}',
             'export LIBGL_DRIVERS_PATH=${LIBGL_DRIVERS_PATH:-/usr/lib/lunarix/desktop/dri}',
             'export GBM_BACKENDS_PATH=${GBM_BACKENDS_PATH:-/usr/lib/lunarix/desktop/gbm}',
             'export __EGL_VENDOR_LIBRARY_FILENAMES=${__EGL_VENDOR_LIBRARY_FILENAMES:-/usr/lib/lunarix/desktop/50_mesa.json}',
             'export XKB_CONFIG_ROOT=${XKB_CONFIG_ROOT:-/usr/share/xkeyboard-config-2}',
         ])
-        pkg.dependencies.update(("seatd", "udev", "mesa"))
+        pkg.dependencies.update(("seatd", "udev", "mesa", "lunarix-base>=0.5.0-12", "pkgr>=0.6.5"))
         pkg.put(tree / "LICENSE", "usr/share/licenses/dwl/LICENSE")
         pkg.put(tree / "dwl.1", "usr/share/man/man1/dwl.1")
         return
@@ -330,7 +331,7 @@ def main():
         "fuzzel": ("1.15.0-3", "Wayland application launcher"),
         "nano": ("9.3-1", "GNU Nano terminal editor"),
         "wl-clipboard": ("2.3.0-1", "Wayland clipboard tools"),
-        "dwl": ("0.9-1", "Dynamic tiling Wayland compositor"),
+        "dwl": ("0.9-2", "Dynamic tiling Wayland compositor"),
         "pipewire": ("1.6.12-2", "PipeWire audio and video services with WirePlumber"),
         "dbus-session": ("1.16.4-1", "D-Bus tools for on-demand user sessions"),
         "firefox": ("162.0-1", "Firefox web browser"),

@@ -1,0 +1,11 @@
+#!/usr/bin/openrc-run
+
+description="WirePlumber audio policy"
+command="/usr/bin/wireplumber"
+supervisor="supervise-daemon"
+respawn_max=3
+respawn_period=30
+
+depend() {
+    need lunarix-pipewire
+}

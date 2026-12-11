@@ -1,0 +1,48 @@
+#!/bin/sh
+set -eu
+
+original_umask=$(umask)
+umask 077
+exec 9>"$XDG_RUNTIME_DIR/lunarix-session.lock"
+if ! flock -n 9; then
+    printf '%s\n' 'A Lunarix desktop session is already running for this user.' >&2
+    exit 1
+fi
+umask "$original_umask"
+
+compositor=
+manage_audio=no
+finish() {
+    status=$?
+    trap - EXIT HUP INT TERM
+    if [ -n "$compositor" ]; then
+        kill -TERM "$compositor" 2>/dev/null || :
+        wait "$compositor" 2>/dev/null || :
+    fi
+    if [ "$manage_audio" = yes ]; then
+        rc-service --user --ifstarted lunarix-pipewire-pulse stop 9>&- || :
+        rc-service --user --ifstarted lunarix-wireplumber stop 9>&- || :
+        rc-service --user --ifstarted lunarix-pipewire stop 9>&- || :
+    fi
+    exit "$status"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [ -x /usr/bin/pipewire ] && [ ! -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
+    manage_audio=yes
+    rc-service --user lunarix-pipewire start 9>&-
+    rc-service --user lunarix-wireplumber start 9>&-
+    rc-service --user lunarix-pipewire-pulse start 9>&-
+fi
+
+exec 8<&0
+"$@" <&8 8<&- 9>&- &
+compositor=$!
+exec 8<&-
+status=0
+wait "$compositor" || status=$?
+compositor=
+exit "$status"
