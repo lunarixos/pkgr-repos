@@ -31,7 +31,7 @@ packages = {
     'seatd': (versions['seatd'], 'Seat management daemon'),
     'foot': ('1.28.0-2', 'Wayland terminal'),
     # The old placeholder was version 1-1. Keep a higher package revision.
-    'mangowm': ('2.0.19.14-1', 'MangoWC 0.19.14 compositor and session tools'),
+    'mangowm': ('2.0.19.14-2', 'MangoWC 0.19.14 compositor and session tools'),
     'mango-desktop': ('0.19.14-1', 'MangoWC session with Foot'),
 }
 depends = defaultdict(set)
