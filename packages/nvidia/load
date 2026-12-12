@@ -21,6 +21,8 @@ for device in /sys/bus/pci/devices/*; do
     [ -d /sys/module/nvidia_modeset ] || insmod "$modules/nvidia-modeset.ko"
     [ -d /sys/module/nvidia_uvm ] || insmod "$modules/nvidia-uvm.ko"
     [ -d /sys/module/nvidia_drm ] || insmod "$modules/nvidia-drm.ko" modeset=1 fbdev=1
+    # Minor 255 is the shared control node used by NVML.
+    /usr/bin/nvidia-modprobe -c 255
     for gpu in /proc/driver/nvidia/gpus/*/information; do
         [ -r "$gpu" ] || continue
         minor=$(awk '$1 == "Device" && $2 == "Minor:" { print $3 }' "$gpu")

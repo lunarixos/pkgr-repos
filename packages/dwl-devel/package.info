@@ -1,0 +1,6 @@
+name=dwl-devel
+version=0.1.0-1
+arch=x86_64
+description=Headers and protocol scanner for building dwl against Lunarix wlroots 0.20
+depend=base-devel>=0.1.0-1
+depend=wlroots=0.20.2-1

@@ -1,0 +1,20 @@
+{
+  "layer": "top",
+  "position": "top",
+  "spacing": 6,
+  "modules-right": [
+    "cpu",
+    "memory",
+    "clock"
+  ],
+  "cpu": {
+    "format": "CPU {usage}%"
+  },
+  "memory": {
+    "format": "RAM {percentage}%"
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "tooltip-format": "{:%A, %B %d}"
+  }
+}

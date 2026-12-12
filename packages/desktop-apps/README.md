@@ -34,6 +34,12 @@ It needs Lunarix kernel 7.3.5-lx9 or newer, so reboot after upgrading the kernel
 
 Optional utilities include Git, ripgrep (`rg`), fd, jq, rsync and btop.
 `grim` and `slurp` are also available for Wayland screenshots.
+`swaybg -i /path/to/wallpaper.png -m fill` sets a PNG wallpaper on a
+Wayland compositor with layer shell support. The optional `swaybg`
+package also supports solid colors with `swaybg -c "#202020"`.
+Run `waybar` to start the optional status bar. The default config
+uses generic modules so it works across layer-shell compositors.
+Put your custom config in `~/.config/waybar/config.jsonc`.
 `cliamp` is a terminal music player that uses PipeWire when your session
 has it running. [Cliamp release](https://github.com/bjarneo/cliamp/releases/tag/v2.5.0)
 

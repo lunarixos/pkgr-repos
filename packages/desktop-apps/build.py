@@ -68,7 +68,7 @@ def shared_libraries(catalog):
         if package not in ("glibc", "desktop-libs", "wayland", "libxkbcommon",
                            "libinput", "wlroots", "mesa", "udev", "seatd"):
             continue
-        if package == "glibc" and version != GLIBC:
+        if package == "glibc" and version != GLIBC and not version.startswith(GLIBC + "."):
             raise ValueError(f"expected glibc {GLIBC}, got {version}")
         with tarfile.open(catalog / filename) as archive:
             for item in archive:
@@ -92,7 +92,8 @@ class Package:
         self.providers = {library: package for library, package in providers.items()
                           if allowed is None or package.split(">=", 1)[0] in allowed}
         self.imports = imports
-        self.dependencies = {f"glibc>={GLIBC}"}
+        self.dependencies = {providers.get("libc.so.6", f"glibc>={GLIBC}")}
+        self.configs = set()
         self.programs = []
         self.loaded = set()
 
@@ -170,6 +171,7 @@ class Package:
         fields = [f"name={self.name}", f"version={self.version}", "arch=x86_64",
                   f"description={self.description}"]
         fields.extend("depend=" + dep for dep in sorted(self.dependencies))
+        fields.extend("config=" + path for path in sorted(self.configs))
         manifest.write_text("\n".join(fields) + "\n")
         subprocess.run([pkgr, "pack", manifest, self.stage], cwd=output, check=True)
 

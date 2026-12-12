@@ -133,11 +133,11 @@ def main():
                            check=True)
             modules = source / "kernel-open"
         inputs = extract_inputs(args.archives, work)
-        for name, description, builder in (
-            ("nvidia-utils", "NVIDIA proprietary graphics userspace and nvidia-smi", lambda pkg: userspace(pkg, inputs)),
-            ("nvidia", "NVIDIA driver modules for the Lunarix kernel", lambda pkg: kernel_modules(pkg, source, modules)),
+        for name, revision, description, builder in (
+            ("nvidia-utils", 1, "NVIDIA proprietary graphics userspace and nvidia-smi", lambda pkg: userspace(pkg, inputs)),
+            ("nvidia", 2, "NVIDIA driver modules for the Lunarix kernel", lambda pkg: kernel_modules(pkg, source, modules)),
         ):
-            package = Package(name, f"{VERSION}-1", description, work / name / "root", providers, inputs)
+            package = Package(name, f"{VERSION}-{revision}", description, work / name / "root", providers, inputs)
             builder(package)
             package.pack(args.pkgr.resolve(), args.output.resolve())
 

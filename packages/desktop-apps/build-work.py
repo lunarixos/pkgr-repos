@@ -31,6 +31,8 @@ PACKAGES = {
     "neovim": ("0.13.0-1", "Neovim terminal editor"),
     "zed": ("1.32.0-1", "Zed code editor"),
     "vesktop": ("1.7.2-1", "Vesktop desktop client for Discord"),
+    "swaybg": ("1.2.2-1", "Set a PNG wallpaper or solid color on layer-shell Wayland compositors"),
+    "waybar": ("0.16.0-3", "Configurable status bar for layer-shell Wayland compositors"),
 }
 INPUTS = {
     "dwl": ("wlroots0.20",),
@@ -40,6 +42,7 @@ INPUTS = {
     "neovim": ("neovim-license",),
     "cliamp": ("cliamp-license", "pipewire-audio"),
     "vesktop": ("vesktop-license", "vesktop-icon"),
+    "waybar": ("fmt", "gtk-layer-shell", "libmpdclient", "spdlog"),
 }
 
 
@@ -118,6 +121,17 @@ def shipped_application(pkg, source, executable, extra_paths, extra_libraries):
     return app
 
 
+def build_swaybg(pkg, source, work):
+    compiled = work / "swaybg-build"
+    installed = work / "swaybg-install"
+    subprocess.run(["meson", "setup", compiled, source, "--prefix=/usr",
+                    "--buildtype=release", "--strip", "-Dgdk-pixbuf=disabled"], check=True)
+    subprocess.run(["meson", "install", "-C", compiled, "--destdir", installed], check=True)
+    pkg.program("swaybg", installed / "usr/bin/swaybg")
+    copy_data(pkg, installed, "usr/share/man")
+    pkg.put(source / "LICENSE", "usr/share/licenses/swaybg/LICENSE")
+
+
 def build(pkg, inputs):
     name = pkg.name
     if name in TOOLS:
@@ -126,6 +140,16 @@ def build(pkg, inputs):
         pkg.program(command, source / "usr/bin" / command)
         copy_data(pkg, source, "usr/share/man", f"usr/share/{name}")
         pkg.licenses(name)
+    elif name == "waybar":
+        source = inputs[name]
+        pkg.program(name, source / "usr/bin" / name, (
+            'export FONTCONFIG_FILE="${FONTCONFIG_FILE:-/usr/share/lunarix-desktop/fonts.conf}"',
+        ))
+        copy_data(pkg, source, "etc/xdg/waybar/style.css", "usr/share/man")
+        pkg.put(RECIPE / "waybar-config.json", "etc/xdg/waybar/config.jsonc")
+        pkg.configs.update(("etc/xdg/waybar/config.jsonc", "etc/xdg/waybar/style.css"))
+        pkg.licenses(name)
+        pkg.dependencies.add("fonts")
     elif name == "dbus-session":
         source = inputs["dbus"]
         for command in ("dbus-run-session", "dbus-daemon", "dbus-uuidgen", "dbus-update-activation-environment"):
@@ -244,6 +268,8 @@ def main():
             pkg = Package(name, version, description, folder / "root", providers, inputs)
             if name == "dwl":
                 build_desktop(name, pkg, inputs, args.dwl_source, work, args.catalog)
+            elif name == "swaybg":
+                build_swaybg(pkg, inputs[name] / "swaybg-1.2.2", work)
             else:
                 build(pkg, inputs)
             pkg.pack(args.pkgr.resolve(), args.output.resolve())
