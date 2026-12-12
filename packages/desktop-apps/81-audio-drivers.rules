@@ -1,0 +1,2 @@
+ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x040300", DRIVER!="?*", RUN+="/sbin/modprobe snd-hda-intel"
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="01", DRIVER!="?*", RUN+="/sbin/modprobe snd-usb-audio"

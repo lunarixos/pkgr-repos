@@ -9,21 +9,15 @@ prepare seatd and the runtime directory for your login.
   is required.
 - `fuzzel` and `dwl` are separate packages. The default dwl configuration
   uses Fuzzel for its launcher and Foot for its terminal if you install them.
-- `pipewire` supplies PipeWire, its PulseAudio server, WirePlumber and their
-  user-facing tools. The `dbus-session` dependency supplies
-  `dbus-run-session`. Start the audio services in your user session when
-  you want audio. To grant a regular user access to ALSA hardware, create
-  the `audio` group if necessary, add the user to it, then log in again and
-  let udev reapply the sound device rules. If the drivers are still unloaded,
-  follow [the kernel audio setup](https://github.com/lunarixos/linux-lunarix#optional-audio).
-  With the desktop runtime directory in place, run `dbus-run-session -- sh`
-  if you need a session bus. Start `pipewire`, `wireplumber` and
-  `pipewire-pulse` in that session, then use `wpctl status` to check the devices.
-  Bluetooth audio components are outside this package.
-- `firefox` supplies Mozilla’s unmodified Firefox build and a desktop launcher.
-  The Vulkan and graphics libraries are delivered through the normal
-  package dependencies. Firefox uses its upstream sandbox settings. Reboot after upgrading
-  to lunarix-base 0.5.0-10 so boot creates the glibc interpreter link.
+- `pipewire` supplies PipeWire, WirePlumber, and the PulseAudio-compatible
+  server. With the package installed, launching `mango` or `dwl` starts audio
+  for that session. The audio processes stop when the compositor exits.
+  Matching PCI HDA and USB audio devices are loaded through udev. Use
+  `wpctl status` to see the devices and `wpctl set-default ID` to pick an
+  output. Bluetooth audio components are outside this package.
+- `firefox` supplies Mozilla's unmodified Firefox build and a desktop launcher.
+  The base and package manager prepare the standard glibc interpreter path
+  during installation. Firefox uses its upstream sandbox settings.
 
 ## Build
 

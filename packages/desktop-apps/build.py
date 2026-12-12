@@ -107,11 +107,21 @@ class Package:
         wrapper = self.stage / "usr/bin" / name
         wrapper.parent.mkdir(parents=True, exist_ok=True)
         library_path = f"{self.bundle}/lib:{DESKTOP_LIBS}:{RUNTIME}"
-        wrapper.write_text(
-            "#!/bin/sh\n" + "".join(f"{line}\n" for line in env)
-            + f'exec {RUNTIME}/ld-linux-x86-64.so.2 --argv0 "{argv0 or executable}" '
-              f'--library-path "{library_path}" "{executable}" "$@"\n'
-        )
+        command = (f'{RUNTIME}/ld-linux-x86-64.so.2 --argv0 "{argv0 or executable}" '
+                   f'--library-path "{library_path}" "{executable}" "$@"')
+        script = "#!/bin/sh\n" + "".join(f"{line}\n" for line in env)
+        if self.name == "dwl":
+            script += (
+                'case "${1:-}" in\n'
+                '    -h|-v|--help|--version) ;;\n'
+                '    *)\n'
+                '        if [ -x /usr/libexec/pipewire-session ]; then\n'
+                f'            exec /usr/libexec/pipewire-session {command}\n'
+                '        fi\n'
+                '        ;;\n'
+                'esac\n'
+            )
+        wrapper.write_text(script + f'exec {command}\n')
         wrapper.chmod(0o755)
 
     def library(self, soname):
@@ -235,7 +245,11 @@ def build(name, pkg, packages, dwl_source, work, catalog):
         return
 
     if name == "pipewire":
-        pkg.dependencies.add("dbus-session")
+        pkg.dependencies.update(("dbus-session", "lunarix-base>=0.5.0-13"))
+        recipe = Path(__file__).parent
+        session = pkg.put(recipe / "pipewire-session", "usr/libexec/pipewire-session")
+        session.chmod(0o755)
+        pkg.put(recipe / "81-audio-drivers.rules", "usr/lib/udev/rules.d/81-audio-drivers.rules")
         env = [f'export LD_LIBRARY_PATH="{pkg.bundle}/lib:{DESKTOP_LIBS}:{RUNTIME}"']
         for component in ("pipewire", "pipewire-audio", "pipewire-pulse", "wireplumber"):
             directory = packages[component] / "usr/bin"
@@ -295,7 +309,7 @@ def build(name, pkg, packages, dwl_source, work, catalog):
             f'exec "{pkg.bundle}/firefox/firefox" "$@"\n'
         )
         wrapper.chmod(0o755)
-        pkg.dependencies.update(("fonts", "lunarix-base>=0.5.0-10"))
+        pkg.dependencies.update(("fonts", "lunarix-base>=0.5.0-13", "pkgr>=0.6.6"))
         desktop = pkg.stage / "usr/share/applications/firefox.desktop"
         desktop.parent.mkdir(parents=True, exist_ok=True)
         desktop.write_text(
@@ -331,10 +345,10 @@ def main():
         "fuzzel": ("1.15.0-3", "Wayland application launcher"),
         "nano": ("9.3-1", "GNU Nano terminal editor"),
         "wl-clipboard": ("2.3.0-1", "Wayland clipboard tools"),
-        "dwl": ("0.9-2", "Dynamic tiling Wayland compositor"),
-        "pipewire": ("1.6.12-2", "PipeWire audio and video services with WirePlumber"),
+        "dwl": ("0.9-3", "Dynamic tiling Wayland compositor"),
+        "pipewire": ("1.6.12-3", "PipeWire audio and video services with WirePlumber"),
         "dbus-session": ("1.16.4-1", "D-Bus tools for on-demand user sessions"),
-        "firefox": ("162.0-1", "Firefox web browser"),
+        "firefox": ("162.0-2", "Firefox web browser"),
     }
     with tempfile.TemporaryDirectory(prefix="lunarix-app-build-") as scratch:
         work = Path(scratch)

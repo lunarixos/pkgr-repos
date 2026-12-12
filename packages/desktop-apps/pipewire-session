@@ -1,0 +1,63 @@
+#!/bin/sh
+set -eu
+
+if [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
+    exec "$@"
+fi
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    exec dbus-run-session -- "$0" "$@"
+fi
+
+exec 9>"$XDG_RUNTIME_DIR/pipewire-session.lock"
+if ! flock -n 9 || [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
+    exec "$@" 9>&-
+fi
+
+log="$XDG_RUNTIME_DIR/pipewire-session.log"
+compositor=
+policy=
+pulse=
+
+pipewire >"$log" 2>&1 9>&- &
+server=$!
+finish() {
+    status=$?
+    trap - EXIT HUP INT TERM
+    if [ -n "$compositor" ]; then
+        kill -TERM "$compositor" 2>/dev/null || :
+        wait "$compositor" 2>/dev/null || :
+    fi
+    for service in "$pulse" "$policy" "$server"; do
+        [ -n "$service" ] || continue
+        kill -TERM "$service" 2>/dev/null || :
+    done
+    wait 2>/dev/null || :
+    exit "$status"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+for attempt in 1 2 3 4 5; do
+    [ ! -S "$XDG_RUNTIME_DIR/pipewire-0" ] || break
+    kill -0 "$server" 2>/dev/null || break
+    sleep 1
+done
+if [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
+    wireplumber >>"$log" 2>&1 9>&- &
+    policy=$!
+    pipewire-pulse >>"$log" 2>&1 9>&- &
+    pulse=$!
+else
+    printf 'PipeWire failed to start. See %s\n' "$log" >&2
+fi
+
+exec 8<&0
+"$@" <&8 8<&- 9>&- &
+compositor=$!
+exec 8<&-
+status=0
+wait "$compositor" || status=$?
+compositor=
+exit "$status"

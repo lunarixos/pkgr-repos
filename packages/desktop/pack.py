@@ -31,11 +31,11 @@ packages = {
     'seatd': (versions['seatd'], 'Seat management daemon'),
     'foot': ('1.28.0-2', 'Wayland terminal'),
     # The old placeholder was version 1-1. Keep a higher package revision.
-    'mangowm': ('2-2', 'MangoWC 0.18.6 compositor and session tools'),
-    'mango-desktop': ('0.18.6-4', 'MangoWC session with Foot'),
+    'mangowm': ('2.0.19.14-1', 'MangoWC 0.19.14 compositor and session tools'),
+    'mango-desktop': ('0.19.14-1', 'MangoWC session with Foot'),
 }
 depends = defaultdict(set)
-depends['mango-desktop'].update(['mangowm>=2-2', 'foot>=1.28.0-2'])
+depends['mango-desktop'].update(['mangowm>=2.0.19.14-1', 'foot>=1.28.0-2'])
 depends['mangowm'].update(['seatd', 'udev', 'mesa', 'fonts', 'lunarix-base>=0.5.0-12', 'pkgr>=0.6.5'])
 depends['foot'].add('fonts')
 config = {'foot': 'etc/xdg/foot/foot.ini', 'mangowm': 'etc/mango/config.conf'}

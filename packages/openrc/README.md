@@ -3,22 +3,20 @@
 OpenRC supervises optional user services. BusyBox handles system boot. The
 package installs its user services in `/etc/user/init.d`.
 
-Install OpenRC from the signed catalog. Launch your compositor directly. To
-add optional OpenRC-managed audio to its session, run `lunarix-session` from
-your regular login and pass the compositor and any arguments.
+Install OpenRC when you want to manage your own user services.
 
 ```sh
 sudo pkgr install openrc
-lunarix-session dwl
+rc-service --user SERVICE start
 ```
 
-The launcher uses an existing session bus or starts one for the compositor.
-When the optional `pipewire` package is installed, OpenRC starts PipeWire,
-WirePlumber, and the PulseAudio-compatible server. The launcher leaves a
-preexisting PipeWire server alone. Services it starts stop when the compositor
-exits. Use `rc-status --user` or `rc-service --user lunarix-pipewire status` to
-inspect them, and follow the [kernel audio setup](https://github.com/lunarixos/linux-lunarix#optional-audio)
-for access to sound devices.
+Put service scripts for your login in `~/.config/rc/init.d` (or
+`$XDG_CONFIG_HOME/rc/init.d` if you set it). Shared user service definitions
+live in `/etc/user/init.d`.
+
+With PipeWire installed, `mango` and `dwl` start their audio services
+automatically. The optional `lunarix-session` launcher is available for
+other compositors.
 
 Wayland screen sharing also requires `xdg-desktop-portal` and a backend that
 supports your compositor. Configure those with the compositor's startup hook
