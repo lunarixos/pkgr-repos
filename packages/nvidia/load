@@ -21,6 +21,8 @@ for device in /sys/bus/pci/devices/*; do
     [ -d /sys/module/nvidia_modeset ] || insmod "$modules/nvidia-modeset.ko"
     [ -d /sys/module/nvidia_uvm ] || insmod "$modules/nvidia-uvm.ko"
     [ -d /sys/module/nvidia_drm ] || insmod "$modules/nvidia-drm.ko" modeset=1 fbdev=1
+    # NVIDIA also creates links in /dev/char, which early boot must provide.
+    mkdir -p /dev/char
     # Minor 255 is the shared control node used by NVML.
     /usr/bin/nvidia-modprobe -c 255
     for gpu in /proc/driver/nvidia/gpus/*/information; do
@@ -29,6 +31,7 @@ for device in /sys/bus/pci/devices/*; do
         case "$minor" in ''|*[!0-9]*) continue ;; esac
         /usr/bin/nvidia-modprobe -c "$minor"
     done
-    /usr/bin/nvidia-modprobe -u
+    /usr/bin/nvidia-modprobe -m
+    /usr/bin/nvidia-modprobe -u -c 0
     exit 0
 done

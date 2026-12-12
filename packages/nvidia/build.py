@@ -135,7 +135,7 @@ def main():
         inputs = extract_inputs(args.archives, work)
         for name, revision, description, builder in (
             ("nvidia-utils", 1, "NVIDIA proprietary graphics userspace and nvidia-smi", lambda pkg: userspace(pkg, inputs)),
-            ("nvidia", 2, "NVIDIA driver modules for the Lunarix kernel", lambda pkg: kernel_modules(pkg, source, modules)),
+            ("nvidia", 3, "NVIDIA driver modules for the Lunarix kernel", lambda pkg: kernel_modules(pkg, source, modules)),
         ):
             package = Package(name, f"{VERSION}-{revision}", description, work / name / "root", providers, inputs)
             builder(package)
