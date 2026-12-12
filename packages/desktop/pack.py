@@ -27,7 +27,6 @@ packages = {
     'fonts': (versions['adwaita-fonts'], 'Adwaita Mono and font configuration'),
     'mesa': (versions['mesa'].split(':')[-1], 'Mesa graphics libraries and drivers'),
     'wlroots': ('0.20.2-1', 'Wayland compositor libraries'),
-    'udev': (versions['systemd'], 'Device manager, rules and udevadm'),
     'seatd': (versions['seatd'], 'Seat management daemon'),
     'foot': ('1.28.0-2', 'Wayland terminal'),
     # The old placeholder was version 1-1. Keep a higher package revision.
@@ -56,26 +55,27 @@ assign('glibc', 'usr/lib/lunarix/runtime', 'usr/share/licenses/lunarix-runtime',
 assign('fonts', 'usr/share/fonts', 'usr/share/lunarix-desktop/fonts.conf')
 assign('libxkbcommon', 'usr/share/xkeyboard-config-2', 'usr/share/X11')
 assign('libinput', 'usr/share/libinput')
-assign('udev', 'usr/lib/udev')
 assign('foot', 'usr/bin/foot', 'etc/xdg/foot', 'usr/share/terminfo')
 assign('mangowm', 'usr/bin/mango*', 'usr/bin/mmsg', 'usr/sbin/lunarix-desktop-start', 'etc/mango')
 assign('desktop-libs', 'usr/share/lunarix-desktop/arch-*')
 assign('mesa', 'usr/lib/lunarix/desktop/dri', 'usr/lib/lunarix/desktop/gbm', 'usr/lib/lunarix/desktop/50_mesa.json')
-for name, programs in {'foot':['foot'], 'mangowm':['mango','mmsg','mangonag'], 'seatd':['seatd'], 'udev':['udevadm']}.items():
+for name, programs in {'foot':['foot'], 'mangowm':['mango','mmsg','mangonag'], 'seatd':['seatd']}.items():
     for program in programs:
         assign(name, 'usr/lib/lunarix/desktop/bin/' + program)
 for name, patterns in {
     'wayland':['wayland-*'], 'libinput':['input'], 'libxkbcommon':['xkbcommon'],
-    'wlroots':['wlroots-*'], 'udev':['udev','systemd-shared-*'],
+    'wlroots':['wlroots-*'],
     'mesa':['EGL*','GLES*','gbm','gallium-*'],
 }.items():
     for pattern in patterns:
         assign(name, 'usr/lib/lunarix/desktop/lib/lib' + pattern + '.so*')
 for path in (tree / 'usr/share/licenses/mango-desktop').iterdir():
-    owner = {'adwaita-fonts':'fonts', 'systemd':'udev', 'mango':'mangowm', 'scenefx':'mangowm',
+    owner = {'adwaita-fonts':'fonts', 'mango':'mangowm', 'scenefx':'mangowm',
              'wlroots0.20':'wlroots', 'xkeyboard-config':'libxkbcommon', 'fcft':'foot',
              'libutf8proc':'foot', 'libliftoff':'wlroots'}.get(path.name, path.name)
     assign(owner if owner in packages else 'wlroots', str(path.relative_to(tree)))
+
+external_libraries = {libs / 'libudev.so.1': 'udev'}
 
 # Follow DT_NEEDED until another named component owns the dependency.
 needed = {}
@@ -87,15 +87,15 @@ for folder in ('bin', 'lib', 'gbm', 'dri'):
         needed[path] = []
         for soname in re.findall(r'\(NEEDED\).*?\[(.*?)\]', dynamic):
             dep = libs / soname
-            if not dep.exists():
+            if not dep.exists() and dep not in external_libraries:
                 dep = runtime / soname
-            if not dep.exists():
+            if not dep.exists() and dep not in external_libraries:
                 raise ValueError(f'{path} needs missing {soname}')
             needed[path].append(dep)
 users = defaultdict(set)
 def visit(path, name):
     for dep in needed.get(path, []):
-        if dep in owners or name in users[dep]:
+        if dep in owners or dep in external_libraries or name in users[dep]:
             continue
         users[dep].add(name)
         visit(dep, name)
@@ -103,10 +103,11 @@ for path, name in owners.items():
     visit(path, name)
 for path, names in users.items():
     owners[path] = next(iter(names)) if len(names) == 1 else 'desktop-libs'
+library_owners = owners | external_libraries
 for path, links in needed.items():
     name = owners[path]
     depends[name].add('glibc')
-    depends[name].update(owners[dep] for dep in links if owners[dep] != name)
+    depends[name].update(library_owners[dep] for dep in links if library_owners[dep] != name)
 for path in tree.rglob('*'):
     if (path.is_file() or path.is_symlink()) and path not in owners and path != tree / '.PKGRINFO':
         raise ValueError(f'unassigned file: {path}')
@@ -117,11 +118,10 @@ with tempfile.TemporaryDirectory() as temp:
         dest = work / name / path.relative_to(tree)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, dest, follow_symlinks=False)
-    for name, command in [('seatd','seatd'), ('udev','udevadm')]:
-        launcher = work / name / 'usr/bin' / command
-        launcher.parent.mkdir(parents=True, exist_ok=True)
-        launcher.write_text(f'#!/bin/sh\nexec /usr/lib/lunarix/desktop/run {command} "$@"\n')
-        launcher.chmod(0o755)
+    launcher = work / 'seatd/usr/bin/seatd'
+    launcher.parent.mkdir(parents=True, exist_ok=True)
+    launcher.write_text('#!/bin/sh\nexec /usr/lib/lunarix/desktop/run seatd "$@"\n')
+    launcher.chmod(0o755)
     doc = work / 'mango-desktop/usr/share/doc/mango-desktop/session'
     doc.parent.mkdir(parents=True)
     doc.write_text('From your regular login on the graphical console, run mango -s foot.\n')
