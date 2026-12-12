@@ -22,8 +22,8 @@ regular login on a graphical TTY.
 
 Install `xdg-desktop-portal-wlr`, then start `mango` or `dwl` as usual.
 Restart the compositor if it was open during installation. The first screen
-sharing request activates the portal and opens the display picker. This
-backend shares a whole display. Install `xdg-desktop-portal-gtk` for the
+sharing request activates the portal and opens a picker. Both compositors
+can share a display. Mango can also offer windows when the app requests them. Install `xdg-desktop-portal-gtk` for the
 GTK file chooser.
 
 ## Editors and communication

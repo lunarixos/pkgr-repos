@@ -1,0 +1,6 @@
+#!/bin/sh
+# VLC 3 tries Qt 5 first when both Qt versions are installed.
+for query do
+    case "$query" in *Qt5*) exit 1 ;; esac
+done
+exec pkg-config "$@"

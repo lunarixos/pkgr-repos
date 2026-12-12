@@ -24,7 +24,7 @@ PACKAGES = {
     "dwl": ("0.9-5", "Dynamic tiling Wayland compositor"),
     "dbus-session": ("1.16.6-1", "D-Bus tools for user sessions and desktop activation"),
     "xdg-desktop-portal": ("1.22.1-2", "Desktop portal D-Bus service"),
-    "xdg-desktop-portal-wlr": ("0.8.4-2", "Wayland screen sharing for Mango and dwl"),
+    "xdg-desktop-portal-wlr": ("0.8.4-3", "Wayland screen sharing for Mango and dwl"),
     "xdg-desktop-portal-gtk": ("1.15.3-2", "GTK file chooser and desktop portals"),
     "vulkan-swrast": ("26.3.1-3", "Mesa software Vulkan with Lavapipe"),
     "cliamp": ("2.5.0-1", "Cliamp terminal music player"),
@@ -141,7 +141,7 @@ def build(pkg, inputs):
             'export GBM_BACKENDS_PATH="${GBM_BACKENDS_PATH:-/usr/lib/lunarix/desktop/gbm}"',
             'export LIBGL_DRIVERS_PATH="${LIBGL_DRIVERS_PATH:-/usr/lib/lunarix/desktop/dri}"',
         ))
-        pkg.dependencies.update(("xdg-desktop-portal", "pipewire>=1.6.12-4", "slurp", "grim"))
+        pkg.dependencies.update(("xdg-desktop-portal", "pipewire>=1.6.12-4", "slurp", "grim", "fuzzel"))
         for desktop in ("mango", "dwl"):
             conf = pkg.stage / f"usr/share/xdg-desktop-portal/{desktop}-portals.conf"
             conf.write_text(
