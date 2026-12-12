@@ -1,11 +1,12 @@
 #!/bin/sh
 set -eu
 
-if [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
-    exec "$@"
-fi
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     exec dbus-run-session -- "$0" "$@"
+fi
+
+if [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
+    exec "$@"
 fi
 
 exec 9>"$XDG_RUNTIME_DIR/pipewire-session.lock"

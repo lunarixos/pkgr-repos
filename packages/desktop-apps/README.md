@@ -1,8 +1,7 @@
 # Optional desktop and console packages
 
-The packages here are opt-in. The installer does not select a compositor or
-start audio services. Use the desktop session option if you want init to
-prepare seatd and the runtime directory for your login.
+Each package is optional. Install a compositor, then run it from your
+regular login on a graphical TTY.
 
 - `nano` uses the shared glibc runtime and its own console dependencies.
 - `wl-clipboard` provides `wl-copy` and `wl-paste`. A running Wayland session
@@ -18,6 +17,25 @@ prepare seatd and the runtime directory for your login.
 - `firefox` supplies Mozilla's unmodified Firefox build and a desktop launcher.
   The base and package manager prepare the standard glibc interpreter path
   during installation. Firefox uses its upstream sandbox settings.
+
+## Screen sharing
+
+Install `xdg-desktop-portal-wlr`, then start `mango` or `dwl` as usual.
+Restart the compositor if it was open during installation. The first screen
+sharing request activates the portal and opens the display picker. This
+backend shares a whole display. Install `xdg-desktop-portal-gtk` for the
+GTK file chooser.
+
+## Editors and communication
+
+`neovim` runs as `nvim`. `zed` uses Vulkan and includes a software
+fallback. `vesktop` is a Discord client with the upstream Electron sandbox.
+It needs Lunarix kernel 7.3.5-lx9 or newer, so reboot after upgrading the kernel.
+
+Optional utilities include Git, ripgrep (`rg`), fd, jq, rsync and btop.
+`grim` and `slurp` are also available for Wayland screenshots.
+`cliamp` is a terminal music player that uses PipeWire when your session
+has it running. [Cliamp release](https://github.com/bjarneo/cliamp/releases/tag/v2.5.0)
 
 ## Build
 
@@ -45,3 +63,19 @@ The [Arch package sources](https://gitlab.archlinux.org/archlinux/packaging/pack
 
 The PipeWire build copies the two ALSA udev rules from Arch's systemd
 262.2-1 package and checks their digests before packaging.
+
+Build the portal and workstation packages with `build-work.py`. Place the
+Arch archives listed in `work.arch.lock` and the files in
+`work.upstream.lock` in the same directory. Verify the Arch signatures before
+building. Use the signed catalog as the source of shared libraries.
+
+~~~sh
+python packages/desktop-apps/build-work.py /path/to/pkgr /path/to/signed-catalog \
+  /path/to/archives /path/to/output xdg-desktop-portal-wlr neovim zed vesktop
+~~~
+
+The upstream releases link to the sources for
+[Neovim](https://github.com/neovim/neovim/releases/tag/v0.13.0),
+[Zed](https://github.com/zed-industries/zed/releases/tag/v1.32.0), and
+[Vesktop](https://github.com/Vencord/Vesktop/releases/tag/v1.7.2).
+Git has its own [build recipe](../git).

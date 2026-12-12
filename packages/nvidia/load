@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+bundle=/usr/lib/lunarix/nvidia
+modules="$bundle/$(uname -r)"
+[ -r "$modules/nvidia.ko" ] || exit 0
+
+for device in /sys/bus/pci/devices/*; do
+    [ -r "$device/vendor" ] || continue
+    read -r vendor < "$device/vendor"
+    [ "$vendor" = 0x10de ] || continue
+    read -r class < "$device/class"
+    case "$class" in 0x03*) ;; *) continue ;; esac
+    read -r id < "$device/device"
+    grep -Fxq "${id#0x}" "$bundle/supported-pci-ids" || continue
+    if [ -L "$device/driver" ]; then
+        [ "$(basename "$(readlink "$device/driver")")" = nvidia ] || continue
+    fi
+    modprobe drm_ttm_helper
+    [ -d /sys/module/nvidia ] || insmod "$modules/nvidia.ko"
+    [ -d /sys/module/nvidia_modeset ] || insmod "$modules/nvidia-modeset.ko"
+    [ -d /sys/module/nvidia_uvm ] || insmod "$modules/nvidia-uvm.ko"
+    [ -d /sys/module/nvidia_drm ] || insmod "$modules/nvidia-drm.ko" modeset=1 fbdev=1
+    for gpu in /proc/driver/nvidia/gpus/*/information; do
+        [ -r "$gpu" ] || continue
+        minor=$(awk '$1 == "Device" && $2 == "Minor:" { print $3 }' "$gpu")
+        case "$minor" in ''|*[!0-9]*) continue ;; esac
+        /usr/bin/nvidia-modprobe -c "$minor"
+    done
+    /usr/bin/nvidia-modprobe -u
+    exit 0
+done

@@ -100,13 +100,13 @@ class Package:
         install(src, self.stage / relative)
         return self.stage / relative
 
-    def program(self, name, source, env=(), target=None, argv0=None):
+    def program(self, name, source, env=(), target=None, argv0=None, extra_library_paths=()):
         executable = target or f"{self.bundle}/bin/{name}"
         if source is not None:
             self.programs.append(self.put(source, executable.lstrip("/")))
         wrapper = self.stage / "usr/bin" / name
         wrapper.parent.mkdir(parents=True, exist_ok=True)
-        library_path = f"{self.bundle}/lib:{DESKTOP_LIBS}:{RUNTIME}"
+        library_path = ":".join((f"{self.bundle}/lib", *extra_library_paths, DESKTOP_LIBS, RUNTIME))
         command = (f'{RUNTIME}/ld-linux-x86-64.so.2 --argv0 "{argv0 or executable}" '
                    f'--library-path "{library_path}" "{executable}" "$@"')
         script = "#!/bin/sh\n" + "".join(f"{line}\n" for line in env)
@@ -186,6 +186,21 @@ def build_dwl(archive, packages, work, catalog):
         with release.extractfile("usr/lib/lunarix/desktop/lib/libliftoff.so.0") as stream:
             with (link_libraries / "libliftoff.so.0").open("wb") as library:
                 shutil.copyfileobj(stream, library)
+    compositor = tree / "dwl.c"
+    source = compositor.read_text()
+    anchor = "\t/* Now that the socket exists and the backend is started, run the startup command */"
+    if source.count(anchor) != 1:
+        raise ValueError("expected the dwl startup location for D-Bus activation")
+    activation = """	if (getenv("DBUS_SESSION_BUS_ADDRESS") &&
+            access("/usr/bin/dbus-update-activation-environment", X_OK) == 0 &&
+            fork() == 0) {
+        execl("/usr/bin/dbus-update-activation-environment", "dbus-update-activation-environment",
+            "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", (char *)NULL);
+        _exit(EXIT_FAILURE);
+    }
+
+"""
+    compositor.write_text(source.replace(anchor, activation + anchor))
     config = (tree / "config.def.h").read_text()
     config = re.sub(r'(menucmd\[\]\s*=\s*\{\s*)"[^"]+"', r'\1"fuzzel"', config)
     (tree / "config.h").write_text(config)
@@ -225,10 +240,16 @@ def build(name, pkg, packages, dwl_source, work, catalog):
         tree = build_dwl(dwl_source, packages, work, catalog)
         pkg.program("dwl", tree / "dwl", [
             'export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}',
+            'export XDG_CURRENT_DESKTOP=dwl XDG_SESSION_TYPE=wayland',
             'export LIBSEAT_BACKEND=${LIBSEAT_BACKEND:-seatd}',
             'export LIBGL_DRIVERS_PATH=${LIBGL_DRIVERS_PATH:-/usr/lib/lunarix/desktop/dri}',
             'export GBM_BACKENDS_PATH=${GBM_BACKENDS_PATH:-/usr/lib/lunarix/desktop/gbm}',
-            'export __EGL_VENDOR_LIBRARY_FILENAMES=${__EGL_VENDOR_LIBRARY_FILENAMES:-/usr/lib/lunarix/desktop/50_mesa.json}',
+            'egl_vendors=/usr/lib/lunarix/desktop/50_mesa.json',
+            'nvidia_vendor=/usr/share/glvnd/egl_vendor.d/10_nvidia.json',
+            'if [ -d /sys/module/nvidia_drm ] && [ -r "$nvidia_vendor" ]; then',
+            '    egl_vendors="$nvidia_vendor:$egl_vendors"',
+            'fi',
+            'export __EGL_VENDOR_LIBRARY_FILENAMES="${__EGL_VENDOR_LIBRARY_FILENAMES:-$egl_vendors}"',
             'export XKB_CONFIG_ROOT=${XKB_CONFIG_ROOT:-/usr/share/xkeyboard-config-2}',
         ])
         pkg.dependencies.update(("seatd", "udev", "mesa", "lunarix-base>=0.5.0-12", "pkgr>=0.6.5"))
@@ -245,7 +266,7 @@ def build(name, pkg, packages, dwl_source, work, catalog):
         return
 
     if name == "pipewire":
-        pkg.dependencies.update(("dbus-session", "lunarix-base>=0.5.0-13"))
+        pkg.dependencies.update(("dbus-session>=1.16.6-1", "lunarix-base>=0.5.0-13"))
         recipe = Path(__file__).parent
         session = pkg.put(recipe / "pipewire-session", "usr/libexec/pipewire-session")
         session.chmod(0o755)
@@ -345,8 +366,8 @@ def main():
         "fuzzel": ("1.15.0-3", "Wayland application launcher"),
         "nano": ("9.3-1", "GNU Nano terminal editor"),
         "wl-clipboard": ("2.3.0-1", "Wayland clipboard tools"),
-        "dwl": ("0.9-3", "Dynamic tiling Wayland compositor"),
-        "pipewire": ("1.6.12-3", "PipeWire audio and video services with WirePlumber"),
+        "dwl": ("0.9-5", "Dynamic tiling Wayland compositor"),
+        "pipewire": ("1.6.12-4", "PipeWire audio and video services with WirePlumber"),
         "dbus-session": ("1.16.4-1", "D-Bus tools for on-demand user sessions"),
         "firefox": ("162.0-2", "Firefox web browser"),
     }
@@ -362,8 +383,6 @@ def main():
             browser.mkdir()
             subprocess.run(["bsdtar", "-xf", archive, "-C", browser], check=True)
             packages["firefox"] = browser
-        if "pipewire" in selected:
-            selected += ("dbus-session",)
         for name in selected:
             folder = work / ("pkg-" + name)
             folder.mkdir()

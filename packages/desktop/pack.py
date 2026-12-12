@@ -19,7 +19,7 @@ libs = desktop / 'lib'
 runtime = tree / 'usr/lib/lunarix/runtime'
 versions = dict(line.split() for line in (tree / 'usr/share/lunarix-desktop/arch-versions').read_text().splitlines())
 packages = {
-    'glibc': (versions['glibc'], 'GNU C runtime and loader for Lunarix packages'),
+    'glibc': (versions['glibc'] + '.1', 'GNU C runtime and loader for Lunarix packages'),
     'desktop-libs': ('1-1', 'Shared desktop support libraries'),
     'wayland': ('1-1', 'Wayland client and server libraries'),
     'libxkbcommon': ('1-1', 'Keyboard mapping library and layouts'),

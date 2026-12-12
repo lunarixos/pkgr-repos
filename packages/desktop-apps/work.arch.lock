@@ -1,0 +1,17 @@
+a64c95e16a7d11cc9cb1100cf94844ce43b57f50063f247a66e96fcf2984b907 btop btop-1.4.8-1-x86_64.pkg.tar.zst
+9a6b116cae600de895dbd64c01a6ab3fd8b6c6ba448e1050568149d646efc7dd dbus dbus-1.16.6-1-x86_64.pkg.tar.zst
+474dc6ac1aa502ca925e51f1622aa0c74f1b1a064ace0a9a2d5197db069a42b4 fd fd-10.5.2-1-x86_64.pkg.tar.zst
+b395f016a950c9f35a3bc149a2b0828d7c7584ca0d07478fe6fa29eb33a9eba5 glib2 glib2-2.90.2-1-x86_64.pkg.tar.zst
+2cbddb88d4a3316c61e8984203bbdca81cbf089c323e5db09c4e1648c483c8a6 grim grim-1.5.0-2-x86_64.pkg.tar.zst
+a643fb0af16f7795e8d8c8ea09625997749f2cc498473b1a3c37cc9e15c5495a gsettings-desktop-schemas gsettings-desktop-schemas-51.0-1-any.pkg.tar.zst
+a8aec16f9124e6b3fd38b5f50305ab8a7ac793f29eadbddf666e92cf01f833fa gsettings-system-schemas gsettings-system-schemas-51.0-1-any.pkg.tar.zst
+35f197700d1e8a1692fd67c644c1e57a72f4969707772ac1f477b02351248e1b jq jq-1.8.2-1-x86_64.pkg.tar.zst
+c6fef34f7da993a80eca8b941f05c02cba6596499e5d378767939a4ac46dad21 ripgrep ripgrep-16.0.0-1-x86_64.pkg.tar.zst
+189c02261bb3cfc6d7b41f8bc750ce1d6c356032e22ea7176d747e7fcc485807 rsync rsync-3.5.2-3-x86_64.pkg.tar.zst
+30baea19919394fea752026f3388a4eacfdaecda85ee92bee14e0021403b477a slurp slurp-1.5.0-2-x86_64.pkg.tar.zst
+e44a4556033f4eedea1fcf129262610b02c2a8316d5b1db27f21495cedd10404 vulkan-swrast vulkan-swrast-1:26.3.1-3-x86_64.pkg.tar.zst
+8b1da3fbf29cc45908d8de771bd22a5813b298a9049462df5b8952f23c3ffb8f wlroots0.20 wlroots0.20-0.20.2-1-x86_64.pkg.tar.zst
+7df21ee565cd6f5b42dc374b77cd8a19ab31fb4bc5f76481f06713b5bd40d889 xdg-desktop-portal xdg-desktop-portal-1.22.1-2-x86_64.pkg.tar.zst
+9d42f58def4b36629f18268627f23eaf561facd2dbc114379c782d6a9f96ab49 xdg-desktop-portal-gtk xdg-desktop-portal-gtk-1.15.3-2-x86_64.pkg.tar.zst
+85efdb0e0fcafea76a24c766b4022d6a2a0176bb132a597b9e8fd5bbc634cab8 xdg-desktop-portal-wlr xdg-desktop-portal-wlr-0.8.4-1-x86_64.pkg.tar.zst
+63483ed260d32539795f7d7fd0f5d83427c2ac48e7f01d3fc9751d8e5d35b1f7 pipewire-audio pipewire-audio-1:1.6.12-1-x86_64.pkg.tar.zst
