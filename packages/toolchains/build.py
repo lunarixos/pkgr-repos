@@ -14,7 +14,7 @@ VERSIONS = {
     'python': ('3.14.10-1', 'Python interpreter, standard library and virtual environments'),
     'meson': ('1.12.1-1', 'Meson build system'),
     'llvm-libs': ('23.1.7-1', 'Shared LLVM runtime and LLD linker for Clang and Rust'),
-    'clang': ('23.1.7-1', 'Clang C and C++ compilers'),
+    'clang': ('23.1.7-2', 'Clang C and C++ compilers'),
     'rust': ('1.100.1-1', 'Rust compiler, standard library and Cargo'),
 }
 INPUTS = {'llvm-libs': {'lld'}, 'clang': {'clang-libs'}}
@@ -120,7 +120,7 @@ def clang(pkg, source):
     elf(pkg, (source / 'usr/bin/clang').resolve(), executable.lstrip('/'), LLVM)
     resource = 'lib/clang/23'
     headers = pkg.imports['clang-libs'] / 'usr' / resource / 'include'
-    pkg.put(headers, f'{pkg.bundle.lstrip("/")}/{resource}/include')
+    pkg.put(headers, f'usr/{resource}/include')
     for name, mode in (('clang', 'gcc'), ('clang++', 'g++')):
         lines = [f'sdk={SDK}', 'gcc_dir=$(dirname "$(gcc -print-libgcc-file-name)")',
                  'sysroot="$sdk/sysroot"']
@@ -129,7 +129,7 @@ def clang(pkg, source):
                       'set -- -isystem "$includes" -isystem "$includes/$(gcc -dumpmachine)" '
                       '-isystem "$includes/backward" "$@"']
         lines.append(f'exec "{executable}" --driver-mode={mode} --sysroot="$sysroot" '
-                     f'-resource-dir="{pkg.bundle}/{resource}" '
+                     f'-resource-dir="/usr/{resource}" '
                      '--gcc-install-dir="$gcc_dir" -B"$sdk/bin/" '
                      f'-Wl,--dynamic-linker={SDK}/sysroot/usr/lib/ld-linux-x86-64.so.2 '
                      f'-Wl,-rpath,{SDK}/sysroot/usr/lib "$@"')
