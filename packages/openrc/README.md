@@ -24,10 +24,15 @@ once the portal packages are available.
 
 ## Build from source
 
-On an x86-64 glibc build host, install Meson, Ninja, a C compiler, `patchelf`,
-and the Arch `libcap` 2.78 build used by the recipe. `LUNARIX_LIBCAP` can point
-to the matching `libcap.so.2` from a local package.
+The recipe declares Meson as a build dependency. It also requires `patchelf`
+and the pinned Arch `libcap` 2.78 binary. Set `LUNARIX_LIBCAP` to the path to
+that binary if it is outside `/usr/lib`. Build on an x86-64 Arch host with a C
+compiler, Meson and Ninja.
 
 ```sh
-pkgr build ./packages/openrc
+recipe="$PWD/packages/openrc"
+work=$(mktemp -d)
+mkdir "$work/stage"
+sh "$recipe/build.sh" "$work/stage" "$work"
+pkgr pack "$recipe/package.info" "$work/stage"
 ```
