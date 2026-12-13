@@ -1,0 +1,12 @@
+name=dwl
+version=0.9-5
+arch=x86_64
+description=Dynamic tiling Wayland compositor
+build-depend=dwl-devel>=0.1.0-1
+depend=glibc>=2.44+r78+gfcfb867c58ab-1
+depend=libinput>=1-1
+depend=libxkbcommon>=1-1
+depend=lunarix-base>=0.5.0-15
+depend=seatd
+depend=wayland>=1-1
+depend=wlroots=0.20.2-1

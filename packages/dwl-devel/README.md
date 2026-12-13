@@ -1,18 +1,11 @@
 # Build dwl on Lunarix
 
-Install the optional headers and compiler tools. Use a dwl checkout compatible
-with wlroots 0.20, such as dwl v0.9.
+Run the [dwl recipe](../dwl) with pkgr 0.6.11 or newer. pkgr installs this
+development package automatically when building dwl.
 
 ```sh
-sudo pkgr install dwl-devel
-git clone --branch v0.9 https://codeberg.org/dwl/dwl.git
-cd dwl
-pkgr build .
+pkgr build ./packages/dwl
 ```
-
-Edit `config.h` before rebuilding if you want a custom dwl configuration.
-The output archive is compatible with Lunarix's packaged wlroots libraries.
-A source build uses upstream dwl's launch behavior.
 
 ## Build the development package
 
