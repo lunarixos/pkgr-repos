@@ -30,7 +30,7 @@ PACKAGES = {
     "cliamp": ("2.5.0-1", "Cliamp terminal music player"),
     "neovim": ("0.13.0-1", "Neovim terminal editor"),
     "zed": ("1.32.0-1", "Zed code editor"),
-    "vesktop": ("1.7.2-1", "Vesktop desktop client for Discord"),
+    "vesktop": ("1.7.2-2", "Vesktop desktop client for Discord"),
     "swaybg": ("1.2.2-1", "Set a PNG wallpaper or solid color on layer-shell Wayland compositors"),
     "waybar": ("0.16.0-3", "Configurable status bar for layer-shell Wayland compositors"),
 }
@@ -92,7 +92,7 @@ def desktop_entry(pkg, name, category):
     )
 
 
-def shipped_application(pkg, source, executable, extra_paths, extra_libraries):
+def shipped_application(pkg, source, executable, extra_paths, extra_libraries, env=()):
     app = pkg.private / "app"
     app.parent.mkdir(parents=True, exist_ok=True)
     source.rename(app)
@@ -112,7 +112,9 @@ def shipped_application(pkg, source, executable, extra_paths, extra_libraries):
     wrapper.write_text(
         "#!/bin/sh\n"
         'export FONTCONFIG_FILE="${FONTCONFIG_FILE:-/usr/share/lunarix-desktop/fonts.conf}"\n'
-        f'export LD_LIBRARY_PATH="{libraries}"\nexec "{app_path}/{executable}" "$@"\n'
+        f'export LD_LIBRARY_PATH="{libraries}"\n'
+        + "".join(f"{line}\n" for line in env)
+        + f'exec "{app_path}/{executable}" "$@"\n'
     )
     wrapper.chmod(0o755)
     for library in extra_libraries:
@@ -234,6 +236,11 @@ def build(pkg, inputs):
         shipped_application(
             pkg, inputs[name] / "vesktop-1.7.2", "vesktop", (PIPEWIRE_LIB,),
             ("libgtk-3.so.0", "libpulse.so.0", "libsoftokn3.so", "libnssckbi.so"),
+            env=(
+                'if [ -n "${WAYLAND_DISPLAY:-} ]; then',
+                '    set -- --ozone-platform=wayland "$@"',
+                'fi',
+            ),
         )
         pkg.put(inputs["vesktop-license"], "usr/share/licenses/vesktop/LICENSE")
         pkg.put(inputs["vesktop-icon"], "usr/share/icons/hicolor/scalable/apps/vesktop.svg")
