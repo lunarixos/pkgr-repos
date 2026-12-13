@@ -4,6 +4,7 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -31,8 +32,8 @@ PACKAGES = {
     "vulkan-swrast": ("26.3.1-3", "Mesa software Vulkan with Lavapipe"),
     "cliamp": ("2.5.0-1", "Cliamp terminal music player"),
     "neovim": ("0.13.0-1", "Neovim terminal editor"),
-    "zed": ("1.32.0-1", "Zed code editor"),
-    "vesktop": ("1.7.2-2", "Vesktop desktop client for Discord"),
+    "zed": ("1.32.0-2", "Zed code editor"),
+    "vesktop": ("1.7.2-3", "Vesktop desktop client for Discord"),
     "swaybg": ("1.2.2-2", "Set a PNG or JPEG wallpaper or solid color on layer-shell Wayland compositors"),
     "waybar": ("0.16.0-3", "Configurable status bar for layer-shell Wayland compositors"),
 }
@@ -96,11 +97,11 @@ def desktop_entry(pkg, name, category):
 
 
 def shipped_application(pkg, source, executable, extra_paths, extra_libraries, env=()):
-    app = pkg.private / "app"
+    app = pkg.private
     app.parent.mkdir(parents=True, exist_ok=True)
     source.rename(app)
-    app_path = f"{pkg.bundle}/app"
-    libraries = ":".join((f"{pkg.bundle}/lib", app_path, f"{app_path}/lib",
+    app_path = pkg.bundle
+    libraries = ":".join((f"{app_path}/lib", app_path,
                           *extra_paths, DESKTOP_LIBS, RUNTIME))
     for directory in (app, app / "lib"):
         for library in directory.glob("*.so*"):
@@ -114,7 +115,7 @@ def shipped_application(pkg, source, executable, extra_paths, extra_libraries, e
     wrapper.parent.mkdir(parents=True, exist_ok=True)
     wrapper.write_text(
         "#!/bin/sh\n"
-        'export FONTCONFIG_FILE="${FONTCONFIG_FILE:-/usr/share/lunarix-desktop/fonts.conf}"\n'
+        'export FONTCONFIG_FILE="${FONTCONFIG_FILE:-/etc/fonts/fonts.conf}"\n'
         f'export LD_LIBRARY_PATH="{libraries}"\n'
         + "".join(f"{line}\n" for line in env)
         + f'exec "{app_path}/{executable}" "$@"\n'
@@ -247,8 +248,9 @@ def build(pkg, inputs):
             ("libvulkan.so.1", "libasound.so.2", "libxkbcommon-x11.so.0"),
         )
         pkg.put(app / "share/icons", "usr/share/icons")
+        shutil.rmtree(app / "share")
         desktop_entry(pkg, "Zed", "Development;TextEditor")
-        pkg.dependencies.update(("fonts", "vulkan-swrast", "git"))
+        pkg.dependencies.update(("fonts>=51.0-3", "vulkan-swrast", "git"))
     elif name == "vesktop":
         shipped_application(
             pkg, inputs[name] / "vesktop-1.7.2", "vesktop", (PIPEWIRE_LIB,),
@@ -262,7 +264,7 @@ def build(pkg, inputs):
         pkg.put(inputs["vesktop-license"], "usr/share/licenses/vesktop/LICENSE")
         pkg.put(inputs["vesktop-icon"], "usr/share/icons/hicolor/scalable/apps/vesktop.svg")
         desktop_entry(pkg, "Vesktop", "Network;InstantMessaging")
-        pkg.dependencies.update(("fonts", "linux-lunarix>=0.5.0-10"))
+        pkg.dependencies.update(("fonts>=51.0-3", "linux-lunarix>=0.5.0-10"))
 
 
 def build_gtk_data(pkg, inputs, catalog):

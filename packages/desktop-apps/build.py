@@ -87,7 +87,7 @@ class Package:
         self.version = version
         self.description = description
         self.stage = stage
-        self.bundle = "/usr/lib/firefox" if name == "firefox" else f"{APPS}/{name}"
+        self.bundle = f"/usr/lib/{name}" if name in ("firefox", "vesktop", "zed") else f"{APPS}/{name}"
         self.private = stage / self.bundle.lstrip("/")
         allowed = SHARED_FOR.get(name)
         self.providers = {library: package for library, package in providers.items()
@@ -223,8 +223,6 @@ def build(name, pkg, packages, dwl_source, work, catalog):
         commands = ("wl-copy", "wl-paste") if name == "wl-clipboard" else (name,)
         for command in commands:
             env = font_env if name == "fuzzel" else []
-            if name == "nano":
-                env = [f'export TERMINFO_DIRS=${{TERMINFO_DIRS:-{pkg.bundle}/terminfo:/usr/share/terminfo}}']
             pkg.program(command, primary / command, env)
             manual = packages[name] / f"usr/share/man/man1/{command}.1.gz"
             if manual.is_file():
@@ -232,7 +230,7 @@ def build(name, pkg, packages, dwl_source, work, catalog):
         if name == "nano":
             for terminal in ("linux", "vt100", "xterm", "xterm-256color"):
                 pkg.put(Path("/usr/share/terminfo") / terminal[0] / terminal,
-                        f"{pkg.bundle.lstrip('/')}/terminfo/{terminal[0]}/{terminal}")
+                        f"usr/share/terminfo/{terminal[0]}/{terminal}")
             pkg.put(packages[name] / "usr/share/nano", "usr/share/nano")
         if name == "fuzzel":
             pkg.dependencies.add("fonts")
@@ -367,7 +365,7 @@ def main():
     providers = shared_libraries(args.catalog)
     specs = {
         "fuzzel": ("1.15.0-3", "Wayland application launcher"),
-        "nano": ("9.3-1", "GNU Nano terminal editor"),
+        "nano": ("9.3-2", "GNU Nano terminal editor"),
         "wl-clipboard": ("2.3.0-1", "Wayland clipboard tools"),
         "dwl": ("0.9-5", "Dynamic tiling Wayland compositor"),
         "pipewire": ("1.6.12-4", "PipeWire audio and video services with WirePlumber"),
