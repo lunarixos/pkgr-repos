@@ -1,0 +1,7 @@
+1e40927a3a91c0684e2dfe390eea5368d02cbc43371d6ac220e18dafbf6ec2a6 python python-3.14.10-1-x86_64.pkg.tar.zst
+d7dd6a03661d12e52b739381f5290579bcc79189316513c1000a7c6cb3f2f900 meson meson-1.12.1-2-any.pkg.tar.zst
+004081ad8901a03b0f21f04f46d6302de764f69f3e575e8c68057b4e4de9de28 clang clang-23.1.7-1-x86_64.pkg.tar.zst
+1f04b4c6c8f54dc9cb4bba5e5318f241337ae9c6e7a1720a12b5937464206052 clang-libs clang-libs-23.1.7-1-x86_64.pkg.tar.zst
+28eb1f78dd3b538043bdabe92c2e37dbf16127ed2a111b3b1fcb6f620e4330d2 llvm-libs llvm-libs-23.1.7-1-x86_64.pkg.tar.zst
+2aa2943c11cd046bcab47e7b493a581b1d39fc6d6f61d5ecfbfbed6d1bb54cf1 lld lld-23.1.7-1-x86_64.pkg.tar.zst
+0ad611a0d46937ef2e602da5821147b39b2db35047824cf4ddcbf72c75e4156b rust rust-1:1.100.1-1-x86_64.pkg.tar.zst

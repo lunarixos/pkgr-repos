@@ -7,3 +7,4 @@ de23202ef9a51f5e654034190539739a4abece5505f2ce75e780791106707011 neovim-license 
 81e08ccc2b48f4ba5a4b293283a01448c945bc3dff6012b6dedf6be8ef6bc8c2 cliamp cliamp-linux-amd64 https://github.com/bjarneo/cliamp/releases/download/v2.5.0/cliamp-linux-amd64
 57764ebae827c1c96dc5c1b74e2579ff34d3abcaabb54f5e5498fb2f612330cc cliamp-license cliamp-LICENSE.txt https://raw.githubusercontent.com/bjarneo/cliamp/v2.5.0/LICENSE
 a6652a0060a0bea3c3318d9d03b6dddac34f6aeca01b883eef9e58281f5202a1 swaybg swaybg-1.2.2.tar.gz https://github.com/swaywm/swaybg/releases/download/v1.2.2/swaybg-1.2.2.tar.gz
+919f529512961a12e81cd4b4b466a48c3933469e7f9a310c6513cd4fb252ba3c gdk-pixbuf gdk-pixbuf-2.44.8.tar.xz https://download.gnome.org/sources/gdk-pixbuf/2.44/gdk-pixbuf-2.44.8.tar.xz

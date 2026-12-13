@@ -14,6 +14,24 @@ its inputs come from and how to build it. The [Lunarix installation and
 recovery documentation](https://github.com/lunarixos/lunarix) covers the base
 system.
 
+## Build from source
+
+Use the signed catalog for the system, bootstrap tools, and commonly used
+utilities. Build other software from its upstream source with `pkgr build`.
+The resulting archive can be installed, upgraded, or removed through pkgr.
+
+```sh
+sudo pkgr install base-devel
+pkgr build github.com/owner/repo . v1.2.3
+sudo pkgr install ./repo-v1.2.3.x86_64.pkgr.tar.gz
+```
+
+The `base-devel` package provides GCC, G++, Bash, Make, Binutils, CMake, Ninja,
+and pkg-config. Install `python`, `meson`, `rust`, or `clang` as needed. Rust
+includes Cargo, and Meson installs Python as a dependency. Projects with
+additional dependencies or custom build steps can supply `package.info` and
+`build.sh`. [pkgr source-build guide](https://github.com/lunarixos/pkgr#build-from-source)
+
 ## Publishing
 
 Bump the version when a package's files or dependencies change. Keep the

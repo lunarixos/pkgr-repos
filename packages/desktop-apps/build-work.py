@@ -31,7 +31,7 @@ PACKAGES = {
     "neovim": ("0.13.0-1", "Neovim terminal editor"),
     "zed": ("1.32.0-1", "Zed code editor"),
     "vesktop": ("1.7.2-2", "Vesktop desktop client for Discord"),
-    "swaybg": ("1.2.2-1", "Set a PNG wallpaper or solid color on layer-shell Wayland compositors"),
+    "swaybg": ("1.2.2-2", "Set a PNG or JPEG wallpaper or solid color on layer-shell Wayland compositors"),
     "waybar": ("0.16.0-3", "Configurable status bar for layer-shell Wayland compositors"),
 }
 INPUTS = {
@@ -42,6 +42,7 @@ INPUTS = {
     "neovim": ("neovim-license",),
     "cliamp": ("cliamp-license", "pipewire-audio"),
     "vesktop": ("vesktop-license", "vesktop-icon"),
+    "swaybg": ("gdk-pixbuf",),
     "waybar": ("fmt", "gtk-layer-shell", "libmpdclient", "spdlog"),
 }
 
@@ -123,13 +124,29 @@ def shipped_application(pkg, source, executable, extra_paths, extra_libraries, e
     return app
 
 
-def build_swaybg(pkg, source, work):
+def build_swaybg(pkg, source, pixbuf, work):
+    pixbuf_build = work / "pixbuf-build"
+    pixbuf_install = work / "pixbuf-install"
+    subprocess.run(["meson", "setup", pixbuf_build, pixbuf, "--prefix=/usr", "--libdir=lib",
+                    "--buildtype=release", "--strip", "-Dgtk_doc=false", "-Dman=false",
+                    "-Dintrospection=disabled", "-Dtests=false", "-Dinstalled_tests=false",
+                    "-Dthumbnailer=disabled", "-Dglycin=disabled", "-Dtiff=disabled",
+                    "-Dgif=disabled", "-Dgio_sniffing=false", "-Dpng=enabled", "-Djpeg=enabled",
+                    "-Dbuiltin_loaders=png,jpeg"], check=True)
+    subprocess.run(["meson", "install", "-C", pixbuf_build, "--destdir", pixbuf_install], check=True)
+    libdir = pixbuf_install / "usr/lib"
+    staged = libdir / "pkgconfig/gdk-pixbuf-2.0.pc"
+    staged.write_text(staged.read_text().replace("prefix=/usr\n", f"prefix={pixbuf_install}/usr\n"))
     compiled = work / "swaybg-build"
     installed = work / "swaybg-install"
     subprocess.run(["meson", "setup", compiled, source, "--prefix=/usr",
-                    "--buildtype=release", "--strip", "-Dgdk-pixbuf=disabled"], check=True)
+                    "--buildtype=release", "--strip", "-Dgdk-pixbuf=enabled",
+                    f"--pkg-config-path={staged.parent}"], check=True)
     subprocess.run(["meson", "install", "-C", compiled, "--destdir", installed], check=True)
     pkg.program("swaybg", installed / "usr/bin/swaybg")
+    pkg.put((libdir / "libgdk_pixbuf-2.0.so.0").resolve(),
+            f"{pkg.bundle.lstrip('/')}/lib/libgdk_pixbuf-2.0.so.0")
+    pkg.put(pixbuf / "COPYING", "usr/share/licenses/swaybg/gdk-pixbuf/COPYING")
     copy_data(pkg, installed, "usr/share/man")
     pkg.put(source / "LICENSE", "usr/share/licenses/swaybg/LICENSE")
 
@@ -276,7 +293,8 @@ def main():
             if name == "dwl":
                 build_desktop(name, pkg, inputs, args.dwl_source, work, args.catalog)
             elif name == "swaybg":
-                build_swaybg(pkg, inputs[name] / "swaybg-1.2.2", work)
+                build_swaybg(pkg, inputs[name] / "swaybg-1.2.2",
+                             inputs["gdk-pixbuf"] / "gdk-pixbuf-2.44.8", work)
             else:
                 build(pkg, inputs)
             pkg.pack(args.pkgr.resolve(), args.output.resolve())

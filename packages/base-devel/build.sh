@@ -13,6 +13,11 @@ loader="$runtime/ld-linux-x86-64.so.2"
 for tool in pacman gcc g++ patchelf rsync ldd cmake ninja pkgconf; do
     command -v "$tool" >/dev/null || { echo "Install $tool on the build host." >&2; exit 1; }
 done
+patchelf_version=$(patchelf --version | awk '{print $2}')
+if [ "$(printf '%s\n' 0.19.3 "$patchelf_version" | sort -V | head -n 1)" != 0.19.3 ]; then
+    echo 'patchelf 0.19.3 or newer is required to preserve GCC ELF segment layout.' >&2
+    exit 1
+fi
 case "$(gcc -dumpmachine)" in
     x86_64-pc-linux-gnu) ;;
     *) echo 'Build this recipe on an x86-64 Arch Linux host.' >&2; exit 1 ;;
@@ -116,12 +121,33 @@ EOF_WRAPPER
     chmod 755 "$sdk/bin/$command"
 done
 
-install -d "$stage/usr/bin"
+install -d "$stage/usr/bin" "$stage/bin"
+for command in gcc g++ cc c++ bash as ld ar ranlib nm objcopy objdump readelf strip size \
+               cmake ctest cpack ninja gawk flex m4; do
+    ln -s "../lib/lunarix/base-devel/bin/$command" "$stage/usr/bin/$command"
+done
+ln -s ../usr/bin/bash "$stage/bin/bash"
+for command in gcc g++; do
+    ln -s "$command" "$stage/usr/bin/x86_64-linux-gnu-$command"
+done
+
+for command in bison pkgconf pkg-config; do
+    cat > "$stage/usr/bin/$command" <<EOF_TOOL
+#!/bin/sh
+sdk=$prefix
+export BISON_PKGDATADIR="\${BISON_PKGDATADIR:-\$sdk/share/bison}"
+export PKG_CONFIG_SYSROOT_DIR="\${PKG_CONFIG_SYSROOT_DIR:-\$sdk/sysroot}"
+export PKG_CONFIG_LIBDIR="\${PKG_CONFIG_LIBDIR:-\$sdk/sysroot/usr/lib/pkgconfig:\$sdk/sysroot/usr/share/pkgconfig}"
+exec "\$sdk/bin/$command" "\$@"
+EOF_TOOL
+    chmod 755 "$stage/usr/bin/$command"
+done
+
 cat > "$stage/usr/bin/lunarix-devel" <<'EOF_LAUNCHER'
 #!/bin/sh
 sdk=/usr/lib/lunarix/base-devel
 export PATH="$sdk/bin:$PATH"
-export CC="$sdk/bin/gcc" CXX="$sdk/bin/g++"
+export CC="${CC:-$sdk/bin/gcc}" CXX="${CXX:-$sdk/bin/g++}"
 export PKG_CONFIG_SYSROOT_DIR="$sdk/sysroot"
 export PKG_CONFIG_LIBDIR="$sdk/sysroot/usr/lib/pkgconfig:$sdk/sysroot/usr/share/pkgconfig"
 export BISON_PKGDATADIR="$sdk/share/bison"

@@ -1,6 +1,6 @@
 name=base-devel
-version=0.1.0-1
+version=0.1.0-2
 arch=x86_64
-description=Optional GCC and CMake development toolchain for Lunarix
+description=GCC, G++, Bash, Binutils, CMake, Ninja and common build tools
 depend=git
 depend=make
