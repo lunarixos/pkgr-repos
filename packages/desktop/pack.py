@@ -18,13 +18,14 @@ desktop = tree / 'usr/lib/lunarix/desktop'
 libs = desktop / 'lib'
 runtime = tree / 'usr/lib/lunarix/runtime'
 versions = dict(line.split() for line in (tree / 'usr/share/lunarix-desktop/arch-versions').read_text().splitlines())
+font_version, font_revision = versions['adwaita-fonts'].rsplit('-', 1)
 packages = {
     'glibc': (versions['glibc'] + '.1', 'GNU C runtime and loader for Lunarix packages'),
-    'desktop-libs': ('1-1', 'Shared desktop support libraries'),
+    'desktop-libs': ('1-2', 'Shared desktop support libraries'),
     'wayland': ('1-1', 'Wayland client and server libraries'),
     'libxkbcommon': ('1-1', 'Keyboard mapping library and layouts'),
     'libinput': ('1-1', 'Input device library and quirks'),
-    'fonts': (versions['adwaita-fonts'], 'Adwaita Mono and font configuration'),
+    'fonts': (f'{font_version}-{int(font_revision) + 1}', 'Adwaita Mono and font configuration'),
     'mesa': (versions['mesa'].split(':')[-1], 'Mesa graphics libraries and drivers'),
     'wlroots': ('0.20.2-1', 'Wayland compositor libraries'),
     'seatd': (versions['seatd'], 'Seat management daemon'),
@@ -37,7 +38,7 @@ depends = defaultdict(set)
 depends['mango-desktop'].update(['mangowm>=2.0.19.14-1', 'foot>=1.28.0-2'])
 depends['mangowm'].update(['seatd', 'udev', 'mesa', 'fonts', 'lunarix-base>=0.5.0-12', 'pkgr>=0.6.5'])
 depends['foot'].add('fonts')
-config = {'foot': 'etc/xdg/foot/foot.ini', 'mangowm': 'etc/mango/config.conf'}
+config = {'fonts': 'etc/fonts/fonts.conf', 'foot': 'etc/xdg/foot/foot.ini', 'mangowm': 'etc/mango/config.conf'}
 owners = {}
 def assign(name, *patterns):
     for pattern in patterns:
@@ -118,6 +119,19 @@ with tempfile.TemporaryDirectory() as temp:
         dest = work / name / path.relative_to(tree)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, dest, follow_symlinks=False)
+    legacy_fonts = work / 'fonts/usr/share/lunarix-desktop/fonts.conf'
+    system_fonts = work / 'fonts/etc/fonts/fonts.conf'
+    system_fonts.parent.mkdir(parents=True, exist_ok=True)
+    system_fonts.write_text(legacy_fonts.read_text().replace('</fontconfig>',
+        '  <include ignore_missing="yes">/etc/fonts/conf.d</include>\n'
+        '  <include ignore_missing="yes" prefix="xdg">fontconfig/fonts.conf</include>\n'
+        '</fontconfig>'))
+    legacy_fonts.unlink()
+    legacy_fonts.symlink_to('../../../etc/fonts/fonts.conf')
+    desktop_doc = work / 'desktop-libs/usr/share/doc/desktop-libs'
+    desktop_doc.mkdir(parents=True, exist_ok=True)
+    for metadata in (work / 'desktop-libs/usr/share/lunarix-desktop').glob('arch-*'):
+        metadata.rename(desktop_doc / metadata.name)
     launcher = work / 'seatd/usr/bin/seatd'
     launcher.parent.mkdir(parents=True, exist_ok=True)
     launcher.write_text('#!/bin/sh\nexec /usr/lib/lunarix/desktop/run seatd "$@"\n')

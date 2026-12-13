@@ -51,3 +51,10 @@ and GSettings, and `/etc` for system configuration. Use a private library path
 when an application needs a glibc dependency that could collide with a library
 on the base system. Keep standard discovery paths available to the application
 and preserve old paths when installed packages still depend on them.
+
+Fontconfig uses `/etc/fonts/fonts.conf`, and the old Lunarix config path
+links to it. Install terminal descriptions under `/usr/share/terminfo` and
+keep compiler resource files under the compiler's standard resource directory.
+Complete application bundles can live in `/usr/lib/<application>`, with
+private libraries next to their application and desktop entries and icons
+under `/usr/share`.
