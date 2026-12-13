@@ -5,9 +5,10 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import tarfile
 import tempfile
 
-from build import APPS, DESKTOP_LIBS, RUNTIME, Package, build as build_desktop, sha256, shared_libraries
+from build import APPS, DESKTOP_LIBS, GTK_DATA_LIB, RUNTIME, Package, build as build_desktop, sha256, shared_libraries
 
 RECIPE = Path(__file__).resolve().parent
 PIPEWIRE_LIB = f"{APPS}/pipewire/lib"
@@ -25,7 +26,8 @@ PACKAGES = {
     "dbus-session": ("1.16.6-1", "D-Bus tools for user sessions and desktop activation"),
     "xdg-desktop-portal": ("1.22.1-2", "Desktop portal D-Bus service"),
     "xdg-desktop-portal-wlr": ("0.8.4-3", "Wayland screen sharing for Mango and dwl"),
-    "xdg-desktop-portal-gtk": ("1.15.3-2", "GTK file chooser and desktop portals"),
+    "gtk3-data": ("1-1", "GTK schemas, MIME database and built-in PNG and JPEG loaders"),
+    "xdg-desktop-portal-gtk": ("1.15.3-3", "GTK file chooser and desktop portals"),
     "vulkan-swrast": ("26.3.1-3", "Mesa software Vulkan with Lavapipe"),
     "cliamp": ("2.5.0-1", "Cliamp terminal music player"),
     "neovim": ("0.13.0-1", "Neovim terminal editor"),
@@ -38,7 +40,7 @@ INPUTS = {
     "dwl": ("wlroots0.20",),
     "dbus-session": ("dbus",),
     "xdg-desktop-portal": ("glib2",),
-    "xdg-desktop-portal-gtk": ("gsettings-desktop-schemas", "gsettings-system-schemas"),
+    "gtk3-data": ("gtk3", "gsettings-desktop-schemas", "gsettings-system-schemas", "shared-mime-info", "hicolor-icon-theme"),
     "neovim": ("neovim-license",),
     "cliamp": ("cliamp-license", "pipewire-audio"),
     "vesktop": ("vesktop-license", "vesktop-icon"),
@@ -75,7 +77,7 @@ def copy_data(pkg, source, *paths):
 
 
 def portal(pkg, source, env=()):
-    paths = () if pkg.name == "xdg-desktop-portal-gtk" else (PIPEWIRE_LIB,)
+    paths = (GTK_DATA_LIB,) if pkg.name == "xdg-desktop-portal-gtk" else (PIPEWIRE_LIB,)
     for command in sorted((source / "usr/lib").glob("xdg-*")):
         pkg.program(command.name, command, env, extra_library_paths=paths)
         (pkg.stage / "usr/bin" / command.name).rename(pkg.stage / "usr/lib" / command.name)
@@ -192,15 +194,13 @@ def build(pkg, inputs):
                 "org.freedesktop.impl.portal.Screenshot=wlr\n"
             )
     elif name == "xdg-desktop-portal-gtk":
-        schemas = f"{pkg.bundle}/schemas"
-        directory = pkg.put(inputs["gsettings-desktop-schemas"] / "usr/share/glib-2.0/schemas", schemas.lstrip("/"))
-        pkg.put(inputs["gsettings-system-schemas"] / "usr/share/glib-2.0/schemas", schemas.lstrip("/"))
-        subprocess.run(["glib-compile-schemas", "--strict", directory], check=True)
         portal(pkg, inputs[name], (
-            f'export GSETTINGS_SCHEMA_DIR="{schemas}"',
             'export FONTCONFIG_FILE="${FONTCONFIG_FILE:-/usr/share/lunarix-desktop/fonts.conf}"',
         ))
-        pkg.dependencies.update(("fonts", "xdg-desktop-portal"))
+        pkg.dependencies.update(("fonts", "gtk3-data>=1-1", "xdg-desktop-portal"))
+        default = pkg.stage / "usr/share/xdg-desktop-portal/portals.conf"
+        default.parent.mkdir(parents=True, exist_ok=True)
+        default.write_text("[preferred]\ndefault=gtk\n")
     elif name == "vulkan-swrast":
         source = inputs[name]
         path = f"{pkg.bundle}/lib/libvulkan_lvp.so"
@@ -265,6 +265,36 @@ def build(pkg, inputs):
         pkg.dependencies.update(("fonts", "linux-lunarix>=0.5.0-10"))
 
 
+def build_gtk_data(pkg, inputs, catalog):
+    schemas = "usr/share/glib-2.0/schemas"
+    for name in ("gtk3", "gsettings-desktop-schemas", "gsettings-system-schemas"):
+        directory = pkg.put(inputs[name] / schemas, schemas)
+        pkg.licenses(name)
+    subprocess.run(["glib-compile-schemas", "--strict", directory], check=True)
+    mime = pkg.put(inputs["shared-mime-info"] / "usr/share/mime/packages", "usr/share/mime/packages")
+    subprocess.run(["update-mime-database", mime.parent], check=True)
+    pkg.licenses("shared-mime-info")
+    icon_index = "usr/share/icons/hicolor/index.theme"
+    pkg.put(inputs["hicolor-icon-theme"] / icon_index, icon_index)
+    pkg.licenses("hicolor-icon-theme")
+
+    archive = catalog / "swaybg-1.2.2-2.x86_64.pkgr.tar.gz"
+    if sha256(archive) != "2c96ee2bd15ad9bc1c33066c7cc7eb256421b5a7aa09812ce39b4bc37d508d23":
+        raise ValueError("unexpected swaybg archive for the built-in image loaders")
+    with tarfile.open(archive) as source:
+        for library in ("libgdk_pixbuf-2.0.so.0", "libjpeg.so.8"):
+            target = pkg.private / "lib" / library
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.extractfile(f"usr/lib/lunarix/apps/swaybg/lib/{library}").read())
+            pkg.programs.append(target)
+        for license in source.getmembers():
+            if license.isfile() and license.name.startswith(("usr/share/licenses/swaybg/gdk-pixbuf/",
+                                                               "usr/share/licenses/swaybg/libjpeg-turbo/")):
+                target = pkg.stage / license.name.replace("/swaybg/", "/gtk3-data/", 1)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.extractfile(license).read())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for path in ("pkgr", "catalog", "archives", "output"):
@@ -289,9 +319,13 @@ def main():
             providers = shared
             if name in ("xdg-desktop-portal", "xdg-desktop-portal-wlr", "cliamp"):
                 providers = {**shared, "libpipewire-0.3.so.0": "pipewire>=1.6.12-4"}
+            if name == "xdg-desktop-portal-gtk":
+                providers = {**shared, "libgdk_pixbuf-2.0.so.0": "gtk3-data>=1-1"}
             pkg = Package(name, version, description, folder / "root", providers, inputs)
             if name == "dwl":
                 build_desktop(name, pkg, inputs, args.dwl_source, work, args.catalog)
+            elif name == "gtk3-data":
+                build_gtk_data(pkg, inputs, args.catalog)
             elif name == "swaybg":
                 build_swaybg(pkg, inputs[name] / "swaybg-1.2.2",
                              inputs["gdk-pixbuf"] / "gdk-pixbuf-2.44.8", work)

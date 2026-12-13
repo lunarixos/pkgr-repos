@@ -85,3 +85,9 @@ The upstream releases link to the sources for
 [Zed](https://github.com/zed-industries/zed/releases/tag/v1.32.0), and
 [Vesktop](https://github.com/Vencord/Vesktop/releases/tag/v1.7.2).
 Git has its own [build recipe](../git).
+
+`gtk3-data` provides the system MIME database and GSettings schemas at their
+standard `/usr/share` paths. Firefox and the GTK portal both use its PNG and
+JPEG loaders. The package uses the verified image decoder from the swaybg
+build, plus schema and MIME sources listed in `work.arch.lock`. Firefox's own
+files live under `/usr/lib/firefox`.

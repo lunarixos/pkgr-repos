@@ -14,6 +14,7 @@ import tempfile
 RUNTIME = "/usr/lib/lunarix/runtime"
 DESKTOP_LIBS = "/usr/lib/lunarix/desktop/lib"
 APPS = "/usr/lib/lunarix/apps"
+GTK_DATA_LIB = f"{APPS}/gtk3-data/lib"
 GLIBC = "2.44+r78+gfcfb867c58ab-1"
 DWL_SOURCE = "635c1c352c32f2e69d7acf95053ed6178e8614b51485f221bae78255b0bf3e3d"
 FIREFOX_ARCHIVE = "firefox-162.0.tar.xz"
@@ -86,7 +87,7 @@ class Package:
         self.version = version
         self.description = description
         self.stage = stage
-        self.bundle = f"{APPS}/{name}"
+        self.bundle = "/usr/lib/firefox" if name == "firefox" else f"{APPS}/{name}"
         self.private = stage / self.bundle.lstrip("/")
         allowed = SHARED_FOR.get(name)
         self.providers = {library: package for library, package in providers.items()
@@ -129,7 +130,7 @@ class Package:
         if soname in self.loaded:
             return
         self.loaded.add(soname)
-        if (self.private / "firefox" / soname).is_file():
+        if self.name == "firefox" and (self.private / soname).is_file():
             return
         local = self.private / "lib" / soname
         if local.is_file():
@@ -315,10 +316,10 @@ def build(name, pkg, packages, dwl_source, work, catalog):
         return
 
     if name == "firefox":
-        browser = pkg.private / "firefox"
+        browser = pkg.private
         browser.parent.mkdir(parents=True, exist_ok=True)
         (packages[name] / "firefox").rename(browser)
-        libs = f"{pkg.bundle}/lib:{pkg.bundle}/firefox:{DESKTOP_LIBS}:{RUNTIME}"
+        libs = f"{GTK_DATA_LIB}:{pkg.bundle}/lib:{pkg.bundle}:{DESKTOP_LIBS}:{RUNTIME}"
         for binary in browser.rglob("*"):
             if not binary.is_symlink() and binary.is_file():
                 with binary.open("rb") as stream:
@@ -329,10 +330,10 @@ def build(name, pkg, packages, dwl_source, work, catalog):
         wrapper.write_text(
             "#!/bin/sh\n" + "\n".join(font_env) + "\n"
             f'export LD_LIBRARY_PATH="{libs}"\n'
-            f'exec "{pkg.bundle}/firefox/firefox" "$@"\n'
+            f'exec "{pkg.bundle}/firefox" "$@"\n'
         )
         wrapper.chmod(0o755)
-        pkg.dependencies.update(("fonts", "lunarix-base>=0.5.0-13", "pkgr>=0.6.6"))
+        pkg.dependencies.update(("fonts", "gtk3-data", "lunarix-base>=0.5.0-13", "pkgr>=0.6.6"))
         desktop = pkg.stage / "usr/share/applications/firefox.desktop"
         desktop.parent.mkdir(parents=True, exist_ok=True)
         desktop.write_text(
@@ -371,7 +372,7 @@ def main():
         "dwl": ("0.9-5", "Dynamic tiling Wayland compositor"),
         "pipewire": ("1.6.12-4", "PipeWire audio and video services with WirePlumber"),
         "dbus-session": ("1.16.4-1", "D-Bus tools for on-demand user sessions"),
-        "firefox": ("162.0-2", "Firefox web browser"),
+        "firefox": ("162.0-3", "Firefox web browser"),
     }
     with tempfile.TemporaryDirectory(prefix="lunarix-app-build-") as scratch:
         work = Path(scratch)
@@ -388,7 +389,10 @@ def main():
         for name in selected:
             folder = work / ("pkg-" + name)
             folder.mkdir()
-            pkg = Package(name, *specs[name], folder / "root", providers, packages)
+            shared = providers
+            if name == "firefox":
+                shared = {**providers, "libgdk_pixbuf-2.0.so.0": "gtk3-data>=1-1"}
+            pkg = Package(name, *specs[name], folder / "root", shared, packages)
             build(name, pkg, packages, args.dwl_source.resolve(), work, args.catalog.resolve())
             pkg.pack(args.pkgr.resolve(), output)
 

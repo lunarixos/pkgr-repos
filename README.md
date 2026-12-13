@@ -43,3 +43,11 @@ Sign the index with the repository signing key and verify it against
 [the published key](keys/repo.pem). Upload the archives, index and signature
 to a draft release. Verify the uploaded assets and signature before publishing
 the release as latest.
+
+## Package paths
+
+Use `/usr/bin` for user commands, `/usr/share` for standard data such as MIME
+and GSettings, and `/etc` for system configuration. Use a private library path
+when an application needs a glibc dependency that could collide with a library
+on the base system. Keep standard discovery paths available to the application
+and preserve old paths when installed packages still depend on them.
